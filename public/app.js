@@ -176,8 +176,30 @@ export async function render() {
     noteCount.setAttribute("role", "status");
   }
 
-  noteCount.textContent =
-    `${notes.length} ${notes.length === 1 ? "note" : "notes"} shown`;
+  // Tell the person which filters are hiding notes, with a one-click reset.
+  let filterHint = $("#filter-hint");
+  if (!filterHint) {
+    filterHint = el("p", undefined, undefined, "filter-hint");
+    filterHint.id = "filter-hint";
+    noteCount.after(filterHint);
+  }
+  const activeFilters = [
+    ["query", "Search"],
+    ["folder-filter", "Folder"],
+    ["tag-filter", "Tag"],
+    ["collection-filter", "Collection"],
+  ]
+    .filter(([id]) => $("#" + id).value.trim() !== "")
+    .map(([id, label]) => `${label}: ${$("#" + id).value.trim()}`);
+  const dateFilter = $("#date-filter");
+  if (dateFilter.value !== "0")
+    activeFilters.push("Updated: " + dateFilter.selectedOptions[0].textContent);
+  filterHint.replaceChildren();
+  filterHint.hidden = !activeFilters.length;
+  if (activeFilters.length) {
+    el("span", "Filters active — " + activeFilters.join(" · "), filterHint);
+    button("Clear filters", () => $("#clear-filters").click(), filterHint);
+  }
 
   const pinned = loadPinnedIds();
   $("#notes").replaceChildren();
@@ -308,7 +330,7 @@ async function syncNow() {
     status("Saved locally. Sync unavailable: " + e.message);
   }
 }
-button(
+const clearFiltersButton = button(
   "Clear filters",
   async () => {
     for (const id of ["query", "folder-filter", "tag-filter", "collection-filter"]) {

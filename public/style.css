@@ -296,3 +296,19 @@ mark {
 .more-tools-grid button {
   margin: 0;
 }
+
+.filter-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.filter-hint[hidden] {
+  display: none;
+}
+
+.filter-hint button {
+  margin: 0;
+}
