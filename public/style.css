@@ -281,3 +281,18 @@ mark {
 .panel h2:first-child {
   margin-top: 0;
 }
+
+.more-tools {
+  flex-basis: 100%;
+}
+
+.more-tools-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.more-tools-grid button {
+  margin: 0;
+}

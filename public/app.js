@@ -1211,6 +1211,25 @@ async function captureFromHash() {
 window.addEventListener("brain-imported", () =>
   render().catch((e) => status(e.message)),
 );
+// Keep the toolbar simple: everyday actions stay visible, the rest live
+// behind a "More tools" disclosure (the buttons keep their handlers).
+{
+  const everyday = new Set([
+    "Clear filters",
+    "Sync now",
+    "Paste as note",
+    "Browse folders",
+    "Browse collections",
+    "Export as Markdown",
+  ]);
+  const bar = $("#search-actions");
+  const more = el("details", undefined, undefined, "more-tools");
+  el("summary", "More tools", more);
+  const grid = el("div", undefined, more, "more-tools-grid");
+  for (const b of bar.querySelectorAll(":scope > button"))
+    if (!everyday.has(b.textContent.trim())) grid.append(b);
+  bar.append(more);
+}
 await import("./digest.js");
 await import("./backup.js");
 await import("./sharing.js");
