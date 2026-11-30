@@ -1,18 +1,53 @@
+const statusEl = document.querySelector("#status");
+
+function readOrigin() {
+  const u = new URL(document.querySelector("#url").value);
+  if (!["http:", "https:"].includes(u.protocol)) throw Error("Use HTTP or HTTPS");
+  return u.origin;
+}
+
 chrome.storage.local
   .get("appUrl")
   .then(
     (x) =>
-      (document.querySelector("#url").value =
-        x.appUrl || "http://localhost:3000"),
+    (document.querySelector("#url").value =
+      x.appUrl || "http://localhost:3000"),
   );
+
 document.querySelector("#save").onclick = async () => {
   try {
-    const u = new URL(document.querySelector("#url").value);
-    if (!["http:", "https:"].includes(u.protocol))
-      throw Error("Use HTTP or HTTPS");
-    await chrome.storage.local.set({ appUrl: u.origin });
-    document.querySelector("#status").textContent = "Saved";
+    await chrome.storage.local.set({ appUrl: readOrigin() });
+    statusEl.textContent = "Saved";
   } catch (e) {
-    document.querySelector("#status").textContent = e.message;
+    statusEl.textContent = e.message;
+  }
+};
+
+document.querySelector("#test").onclick = async () => {
+  let origin;
+  try {
+    origin = readOrigin();
+  } catch (e) {
+    statusEl.textContent = e.message;
+    return;
+  }
+  statusEl.textContent = "Testing…";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    // no-cors: we only need to know the server answered, not read the reply.
+    await fetch(origin + "/api/health", {
+      mode: "no-cors",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    statusEl.textContent = "Connected — the app is reachable at " + origin;
+  } catch (e) {
+    statusEl.textContent =
+      e.name === "AbortError"
+        ? "Timed out. Is the app running (npm start)?"
+        : "Cannot reach " + origin + ". Run npm start and check the address.";
+  } finally {
+    clearTimeout(timer);
   }
 };

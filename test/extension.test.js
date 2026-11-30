@@ -54,3 +54,11 @@ test("background script only sends http(s) pages and clears stale badges", () =>
     assert.match(code, /\^https\?/);
     assert.match(code, /clearBadge/);
 });
+
+test("options page offers a connection test that checks the health endpoint", () => {
+    assert.match(read("options.html").toString(), /id="test"/);
+    const code = read("options.js").toString();
+    assert.match(code, /\/api\/health/);
+    assert.match(code, /no-cors/);
+    assert.match(code, /AbortController/);
+});

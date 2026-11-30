@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Second Brain Capture",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Capture a webpage or selection into your local Second Brain workspace.",
   "permissions": [
     "activeTab",
