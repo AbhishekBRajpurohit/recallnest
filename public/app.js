@@ -498,7 +498,35 @@ button(
   },
   $("#search-actions"),
 );
-el("small", "Shortcuts: / search · n new note · Ctrl+Enter save", $("#tools"), "meta");
+el(
+  "small",
+  "Shortcuts: / search · n new note · Ctrl+Enter save · ? all shortcuts",
+  $("#tools"),
+  "meta",
+);
+const helpPanel = el("div", undefined, $("#tools"), "panel");
+helpPanel.hidden = true;
+el("h2", "Keyboard shortcuts", helpPanel);
+const helpList = el("ul", undefined, helpPanel);
+for (const [keys, what] of [
+  ["/", "Jump to search"],
+  ["n", "Start a new note"],
+  ["Ctrl+Enter", "Save the note you are typing"],
+  ["Esc (in the editor)", "Clear the editor"],
+  ["Double-click a note", "Edit it"],
+  ["?", "Show or hide this help"],
+])
+  el("li", `${keys} — ${what}`, helpList);
+function toggleHelp() {
+  helpPanel.hidden = !helpPanel.hidden;
+  if (!helpPanel.hidden) helpPanel.scrollIntoView({ block: "nearest" });
+}
+button("Keyboard shortcuts", toggleHelp, $("#search-actions"));
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+  toggleHelp();
+});
 document.addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
