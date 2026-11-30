@@ -490,7 +490,7 @@ const noteBody = form.elements.namedItem("body");
 const noteWords = el("small", "", noteBody.parentElement, "meta");
 function updateEditorHints() {
   const words = noteBody.value.trim().split(/\s+/).filter(Boolean).length;
-  noteWords.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+  noteWords.textContent = ` · ${words} ${words === 1 ? "word" : "words"}`;
   noteBody.style.height = "auto";
   noteBody.style.height = Math.min(noteBody.scrollHeight, 400) + "px";
 }
