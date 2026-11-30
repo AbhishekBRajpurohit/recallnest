@@ -21,7 +21,7 @@
     "service_worker": "background.js"
   },
   "options_page": "options.html",
-  : "commands": {
+  "commands": {
     "_execute_action": {
       "suggested_key": {
         "default": "Alt+Shift+S",
