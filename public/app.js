@@ -80,17 +80,42 @@ $("#query").addEventListener("keydown", (e) => {
 const tagOptions = el("datalist", undefined, $("#tools"));
 tagOptions.id = "tag-options";
 $("#tag-filter").setAttribute("list", "tag-options");
-async function refreshTagOptions() {
-  const tags = new Set();
-  for (const n of await allLocal())
-    if (!n.deleted) for (const t of n.tags || []) tags.add(t);
-  tagOptions.replaceChildren(
-    ...[...tags].sort().map((t) => {
+const folderOptions = el("datalist", undefined, $("#tools"));
+folderOptions.id = "folder-options";
+const collectionOptions = el("datalist", undefined, $("#tools"));
+collectionOptions.id = "collection-options";
+for (const input of [$("#folder-filter"), form.elements.namedItem("folder")])
+  input.setAttribute("list", "folder-options");
+for (const input of [
+  $("#collection-filter"),
+  form.elements.namedItem("collection"),
+])
+  input.setAttribute("list", "collection-options");
+function fillOptions(list, values) {
+  list.replaceChildren(
+    ...[...values].sort().map((value) => {
       const option = document.createElement("option");
-      option.value = t;
+      option.value = value;
       return option;
     }),
   );
+}
+async function refreshTagOptions() {
+  const tags = new Set();
+  const folders = new Set();
+  const collections = new Set();
+  for (const n of await allLocal()) {
+    if (n.deleted) continue;
+    for (const t of n.tags || []) tags.add(t);
+    if (n.collection) collections.add(n.collection);
+    // Suggest every parent path too: "College/OS/Unit 2" also offers "College".
+    const parts = (n.folder || "").split("/").filter(Boolean);
+    for (let i = 1; i <= parts.length; i++)
+      folders.add(parts.slice(0, i).join("/"));
+  }
+  fillOptions(tagOptions, tags);
+  fillOptions(folderOptions, folders);
+  fillOptions(collectionOptions, collections);
 }
 async function readMatchingNotes() {
   return filterLocal(
