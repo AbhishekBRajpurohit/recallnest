@@ -1,4 +1,5 @@
 const DEFAULT_TITLE = "Capture to Second Brain";
+const MENU_ID = "capture-to-second-brain";
 
 async function showBadge(text, color, title) {
   await chrome.action.setBadgeBackgroundColor({ color });
@@ -11,10 +12,12 @@ async function clearBadge() {
   await chrome.action.setTitle({ title: DEFAULT_TITLE });
 }
 
-chrome.action.onClicked.addListener(async (tab) => {
+// One capture path for the toolbar icon, the keyboard shortcut and the
+// right-click menu.
+async function capture(tab) {
   try {
     await clearBadge(); // forget any error from an earlier attempt
-    if (!/^https?:\/\//.test(tab.url || ""))
+    if (!/^https?:\/\//.test(tab?.url || ""))
       throw Error("Open a normal webpage first");
     const [{ result }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
@@ -40,4 +43,21 @@ chrome.action.onClicked.addListener(async (tab) => {
   } catch (e) {
     await showBadge("!", "#b3261e", e.message + " — check extension options");
   }
+}
+
+chrome.action.onClicked.addListener(capture);
+
+chrome.runtime.onInstalled.addListener(() => {
+  // removeAll first so a reload or update never leaves a duplicate entry.
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: MENU_ID,
+      title: "Save to Second Brain",
+      contexts: ["page", "selection"],
+    });
+  });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === MENU_ID) capture(tab);
 });

@@ -14,6 +14,7 @@ test("manifest is a valid Manifest V3 file with least-privilege permissions", ()
     assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
     assert.deepEqual([...manifest.permissions].sort(), [
         "activeTab",
+    "contextMenus",
         "scripting",
         "storage",
     ]);
@@ -61,4 +62,10 @@ test("options page offers a connection test that checks the health endpoint", ()
     assert.match(code, /\/api\/health/);
     assert.match(code, /no-cors/);
     assert.match(code, /AbortController/);
+});
+test("right-click menu and toolbar share one capture path", () => {
+  const code = read("background.js").toString();
+  assert.match(code, /contextMenus\.create/);
+  assert.match(code, /contextMenus\.onClicked/);
+  assert.match(code, /action\.onClicked\.addListener\(capture\)/);
 });
