@@ -8,6 +8,7 @@ import {
   localDelete,
   filterLocal,
   readingStats,
+  splitLinks,
 } from "./local.js";
 let editing = null,
   editingNote = null;
@@ -176,10 +177,10 @@ async function deleteNote(note) {
   return localDelete(note);
 }
 
-function highlight(parent, text) {
+function highlightInto(parent, text) {
   const words = $("#query").value.split(/\s+/).filter(Boolean);
   if (!words.length) {
-    parent.textContent = text;
+    parent.append(text);
     return parent;
   }
   const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -187,6 +188,25 @@ function highlight(parent, text) {
   for (const [i, part] of text.split(pattern).entries())
     if (i % 2) el("mark", part, parent);
     else parent.append(part);
+  return parent;
+}
+function highlight(parent, text) {
+  parent.textContent = "";
+  return highlightInto(parent, text);
+}
+// Note text with clickable http(s) links; search matches stay highlighted.
+function renderBody(parent, text) {
+  for (const part of splitLinks(text)) {
+    if (!part.href) {
+      highlightInto(parent, part.text);
+      continue;
+    }
+    const a = el("a", undefined, parent);
+    a.href = part.href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    highlightInto(a, part.text);
+  }
   return parent;
 }
 
@@ -233,7 +253,7 @@ export async function render() {
     const card = el("article", undefined, $("#notes"), isPinned ? "pinned" : "");
     if (isPinned) el("span", "Pinned", card, "badge");
     highlight(el("h2", undefined, card), n.title);
-    highlight(el("p", undefined, card), n.body);
+    renderBody(el("p", undefined, card), n.body);
     if (n.summary) {
       el("small", "AI summary — check against the source", card);
       el("p", n.summary, card);

@@ -124,6 +124,33 @@ export function readingStats(text) {
     label: `${words} ${words === 1 ? "word" : "words"} · ${minutes} min read`,
   };
 }
+// Split text into plain and http(s) link segments so notes can show clickable
+// URLs without ever putting note text into innerHTML.
+export function splitLinks(text) {
+  const source = String(text ?? "");
+  const parts = [];
+  const count = (value, char) => value.split(char).length - 1;
+  const pattern = /https?:\/\/[^\s<>"']+/gi;
+  let last = 0;
+  let match;
+  while ((match = pattern.exec(source))) {
+    let url = match[0];
+    // Trailing punctuation belongs to the sentence, not the link.
+    for (;;) {
+      const end = url.at(-1);
+      if (/[.,;:!?\]}]/.test(end)) url = url.slice(0, -1);
+      else if (end === ")" && count(url, ")") > count(url, "(")) url = url.slice(0, -1);
+      else break;
+    }
+    if (/^https?:\/\/$/i.test(url)) continue; // nothing after the scheme
+    if (match.index > last) parts.push({ text: source.slice(last, match.index) });
+    parts.push({ text: url, href: url });
+    last = match.index + url.length;
+    pattern.lastIndex = last;
+  }
+  if (last < source.length) parts.push({ text: source.slice(last) });
+  return parts.length ? parts : [{ text: source }];
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes
