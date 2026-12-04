@@ -125,3 +125,21 @@ server.listen(
   process.env.HOST || "127.0.0.1",
   () => console.log(`READY ${server.address().port}`),
 );
+const { db } = await import("./src/db.js");
+let closing = false;
+function shutdown(signal) {
+  if (closing) return;
+  closing = true;
+  console.log(`${signal} received, shutting down…`);
+  server.close(() => {
+    try {
+      db.close(); // checkpoints the SQLite WAL so no data is left behind
+    } catch {}
+    process.exit(0);
+  });
+  server.closeIdleConnections();
+  setTimeout(() => server.closeAllConnections(), 2000).unref();
+  setTimeout(() => process.exit(1), 5000).unref();
+}
+for (const signal of ["SIGINT", "SIGTERM"])
+  process.on(signal, () => shutdown(signal));
