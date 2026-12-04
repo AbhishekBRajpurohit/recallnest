@@ -9,6 +9,7 @@ import {
   filterLocal,
   readingStats,
   splitLinks,
+  timeAgo,
 } from "./local.js";
 let editing = null,
   editingNote = null;
@@ -359,10 +360,20 @@ form.onsubmit = async (e) => {
     status(e.message);
   }
 };
+const LAST_SYNC_KEY = "second-brain-last-sync";
+let lastSynced = 0;
+try {
+  lastSynced = Number(localStorage.getItem(LAST_SYNC_KEY)) || 0;
+} catch { }
 async function syncNow() {
   try {
     const result = await sync();
     if (result.busy) return;
+    lastSynced = Date.now();
+    try {
+      localStorage.setItem(LAST_SYNC_KEY, String(lastSynced));
+    } catch { }
+    showNetwork();
     await render();
     status(
       result.conflicts
@@ -583,10 +594,13 @@ updateEditorHints();
 const netBadge = el("small", "", undefined, "meta");
 $("#status").after(netBadge);
 function showNetwork() {
-  netBadge.textContent = navigator.onLine
-    ? "● Online — changes sync automatically"
-    : "○ Offline — notes are saved on this device";
+  const synced = lastSynced ? ` · last synced ${timeAgo(lastSynced)}` : "";
+  netBadge.textContent =
+    (navigator.onLine
+      ? "● Online — changes sync automatically"
+      : "○ Offline — notes are saved on this device") + synced;
 }
+setInterval(showNetwork, 30000);
 window.addEventListener("offline", showNetwork);
 window.addEventListener("online", showNetwork);
 showNetwork();

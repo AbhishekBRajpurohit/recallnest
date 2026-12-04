@@ -47,3 +47,14 @@ test("splitLinks reassembles to the original text", () => {
   const text = "a https://x.org/p?q=1&r=2. b (https://y.org/z) c";
   assert.equal(splitLinks(text).map((p) => p.text).join(""), text);
 });
+
+import { timeAgo } from "../public/local.js";
+
+test("timeAgo describes how long ago a sync happened", () => {
+  const now = 1_000_000_000_000;
+  assert.equal(timeAgo(now - 10_000, now), "just now");
+  assert.equal(timeAgo(now + 5_000, now), "just now"); // clock skew never goes negative
+  assert.equal(timeAgo(now - 5 * 60_000, now), "5 min ago");
+  assert.equal(timeAgo(now - 3 * 3_600_000, now), "3 h ago");
+  assert.equal(timeAgo(now - 2 * 86_400_000, now), "2 d ago");
+});

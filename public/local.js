@@ -151,6 +151,16 @@ export function splitLinks(text) {
   if (last < source.length) parts.push({ text: source.slice(last) });
   return parts.length ? parts : [{ text: source }];
 }
+// "just now", "5 min ago", "3 h ago", "2 d ago" for the sync indicator.
+export function timeAgo(then, now = Date.now()) {
+  const seconds = Math.max(0, Math.round((now - then) / 1000));
+  if (seconds < 45) return "just now";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} d ago`;
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes
