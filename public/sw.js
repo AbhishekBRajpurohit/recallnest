@@ -1,4 +1,4 @@
-const CACHE = "second-brain-shell-v7";
+const CACHE = "second-brain-shell-v8";
 const ASSETS = [
   "/",
   "/index.html",
@@ -11,6 +11,9 @@ const ASSETS = [
   "/sharing.js",
   "/backup.js",
   "/digest.js",
+  "/manifest.webmanifest",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
 ];
 self.addEventListener("install", (event) =>
   event.waitUntil(
