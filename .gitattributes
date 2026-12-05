@@ -1,0 +1,8 @@
+# Store text with LF in the repository; Git converts for each OS on checkout.
+* text=auto
+
+# Never touch binary files.
+*.png binary
+*.ico binary
+*.pdf binary
+*.sqlite binary
