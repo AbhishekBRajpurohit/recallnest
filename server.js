@@ -31,7 +31,12 @@ export function json(res, value, status = 200) {
   res.end(JSON.stringify(value));
 }
 const publicRoot = resolve("public");
-route("GET", /^\/api\/health$/, async (c) => json(c.res, { ok: true }));
+const { version } = JSON.parse(
+  await readFile(new URL("./package.json", import.meta.url), "utf8"),
+);
+route("GET", /^\/api\/health$/, async (c) =>
+  json(c.res, { ok: true, version }),
+);
 // Feature modules register routes here.
 const { authenticate } = await import("./src/auth.js");
 (await import("./src/auth.js")).register({ route, json, body, fail });

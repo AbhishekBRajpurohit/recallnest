@@ -319,3 +319,9 @@ article code {
   border-radius: 4px;
   background: rgba(127, 127, 127, 0.22);
 }
+
+footer {
+  margin-top: 24px;
+  padding: 12px 0;
+  text-align: center;
+}

@@ -1345,6 +1345,13 @@ window.addEventListener("brain-imported", () =>
     if (!everyday.has(b.textContent.trim())) grid.append(b);
   bar.append(more);
 }
+// Show which version is running (handy after updates); stays blank offline.
+fetch("/api/health")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((h) => {
+    if (h?.version) $("#app-version").textContent = `Second Brain v${h.version}`;
+  })
+  .catch(() => {});
 await import("./digest.js");
 await import("./backup.js");
 await import("./sharing.js");

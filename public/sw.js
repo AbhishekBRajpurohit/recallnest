@@ -1,4 +1,4 @@
-const CACHE = "second-brain-shell-v9";
+const CACHE = "second-brain-shell-v10";
 const ASSETS = [
   "/",
   "/index.html",
