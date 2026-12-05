@@ -1,6 +1,7 @@
 import http from "node:http";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import { extname, resolve, sep } from "node:path";
 const routes = [];
 export function route(method, pattern, handler) {
@@ -32,6 +33,7 @@ export function json(res, value, status = 200) {
   res.end(JSON.stringify(value));
 }
 const publicRoot = resolve("public");
+const gzipCache = new Map(); // etag -> compressed bytes, so each file is gzipped once
 const { version } = JSON.parse(
   await readFile(new URL("./package.json", import.meta.url), "utf8"),
 );
@@ -120,12 +122,26 @@ const server = http.createServer(async (req, res) => {
       res.end();
       return;
     }
-    res.writeHead(200, {
-      "Content-Type": mime[extname(path)] || "application/octet-stream",
+    const type = mime[extname(path)] || "application/octet-stream";
+    const headers = {
+      "Content-Type": type,
       "Cache-Control": "no-cache",
       ETag: etag,
-    });
-    res.end(req.method === "HEAD" ? undefined : file);
+      Vary: "Accept-Encoding",
+    };
+    let payload = file;
+    if (
+      file.length > 1024 &&
+      /^text\/|json|svg/.test(type) &&
+      /\bgzip\b/.test(req.headers["accept-encoding"] || "")
+    ) {
+      if (!gzipCache.has(etag)) gzipCache.set(etag, gzipSync(file));
+      payload = gzipCache.get(etag);
+      headers["Content-Encoding"] = "gzip";
+    }
+    headers["Content-Length"] = payload.length;
+    res.writeHead(200, headers);
+    res.end(req.method === "HEAD" ? undefined : payload);
   } catch (e) {
     if (!res.headersSent)
       json(
