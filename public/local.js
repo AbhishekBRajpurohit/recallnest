@@ -138,7 +138,7 @@ export function splitLinks(text) {
     // Trailing punctuation belongs to the sentence, not the link.
     for (;;) {
       const end = url.at(-1);
-      if (/[.,;:!?\]}]/.test(end)) url = url.slice(0, -1);
+      if (/[.,;:!?*`\]}]/.test(end)) url = url.slice(0, -1);
       else if (end === ")" && count(url, ")") > count(url, "(")) url = url.slice(0, -1);
       else break;
     }
@@ -160,6 +160,25 @@ export function timeAgo(then, now = Date.now()) {
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours} h ago`;
   return `${Math.round(hours / 24)} d ago`;
+}
+// Basic inline Markdown: **bold**, *italic* and `code`. Returns segments that
+// the UI turns into strong/em/code elements (never innerHTML). Stars that
+// touch spaces, like "2 * 3 * 4", are left alone.
+export function splitFormat(text) {
+  const source = String(text ?? "");
+  const parts = [];
+  const pattern = /\*\*(?=\S)([^*\n]*?\S)\*\*|`([^`\n]+)`|\*(?=\S)([^*\n]*?\S)\*/g;
+  let last = 0;
+  let match;
+  while ((match = pattern.exec(source))) {
+    if (match.index > last) parts.push({ text: source.slice(last, match.index) });
+    if (match[1] !== undefined) parts.push({ text: match[1], style: "bold" });
+    else if (match[2] !== undefined) parts.push({ text: match[2], style: "code" });
+    else parts.push({ text: match[3], style: "italic" });
+    last = match.index + match[0].length;
+  }
+  if (last < source.length) parts.push({ text: source.slice(last) });
+  return parts.length ? parts : [{ text: source }];
 }
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);

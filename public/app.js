@@ -8,6 +8,7 @@ import {
   localDelete,
   filterLocal,
   readingStats,
+  splitFormat,
   splitLinks,
   timeAgo,
 } from "./local.js";
@@ -195,18 +196,23 @@ function highlight(parent, text) {
   parent.textContent = "";
   return highlightInto(parent, text);
 }
-// Note text with clickable http(s) links; search matches stay highlighted.
+// Note text with clickable http(s) links and basic Markdown (bold, italic,
+// code); search matches stay highlighted everywhere.
+const FORMAT_TAGS = { bold: "strong", italic: "em", code: "code" };
 function renderBody(parent, text) {
   for (const part of splitLinks(text)) {
-    if (!part.href) {
-      highlightInto(parent, part.text);
+    if (part.href) {
+      const a = el("a", undefined, parent);
+      a.href = part.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      highlightInto(a, part.text);
       continue;
     }
-    const a = el("a", undefined, parent);
-    a.href = part.href;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    highlightInto(a, part.text);
+    for (const piece of splitFormat(part.text)) {
+      if (!piece.style) highlightInto(parent, piece.text);
+      else highlightInto(el(FORMAT_TAGS[piece.style], undefined, parent), piece.text);
+    }
   }
   return parent;
 }
