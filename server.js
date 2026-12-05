@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 const routes = [];
@@ -109,9 +110,20 @@ const server = http.createServer(async (req, res) => {
       ".webmanifest": "application/manifest+json",
       ".txt": "text/plain",
     };
+    const etag = `W/"${createHash("sha1").update(file).digest("base64url").slice(0, 27)}"`;
+    const known = (req.headers["if-none-match"] || "")
+      .split(",")
+      .map((tag) => tag.trim());
+    if (known.includes(etag)) {
+      // The browser already has this exact file: skip sending it again.
+      res.writeHead(304, { ETag: etag, "Cache-Control": "no-cache" });
+      res.end();
+      return;
+    }
     res.writeHead(200, {
       "Content-Type": mime[extname(path)] || "application/octet-stream",
       "Cache-Control": "no-cache",
+      ETag: etag,
     });
     res.end(req.method === "HEAD" ? undefined : file);
   } catch (e) {
