@@ -337,3 +337,12 @@ footer {
     color: #ff9d8f;
   }
 }
+
+a.wikilink {
+  text-decoration: none;
+  border-bottom: 1px dashed currentColor;
+}
+
+a.wikilink:hover {
+  background: rgba(56, 132, 107, 0.18);
+}

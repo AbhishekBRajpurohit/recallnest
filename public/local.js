@@ -205,6 +205,25 @@ export function captureMeta(note) {
   ].slice(0, 20);
   return { folder, tags };
 }
+// [[Note title]] (or [[Note title|shown text]]) links to another note.
+// Returns plain {text} and {wiki, text} segments, like splitLinks.
+export function splitWikiLinks(text) {
+  const source = String(text ?? "");
+  const parts = [];
+  const pattern = /\[\[([^[\]\n]{1,200})\]\]/g;
+  let last = 0;
+  let match;
+  while ((match = pattern.exec(source))) {
+    const [target, label] = match[1].split("|");
+    const wiki = target.trim();
+    if (!wiki) continue;
+    if (match.index > last) parts.push({ text: source.slice(last, match.index) });
+    parts.push({ wiki, text: (label ?? target).trim() || wiki });
+    last = match.index + match[0].length;
+  }
+  if (last < source.length) parts.push({ text: source.slice(last) });
+  return parts.length ? parts : [{ text: source }];
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes

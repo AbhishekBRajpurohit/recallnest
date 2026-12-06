@@ -12,6 +12,7 @@ import {
   readingStats,
   splitFormat,
   splitLinks,
+  splitWikiLinks,
   timeAgo,
 } from "./local.js";
 let editing = null,
@@ -207,8 +208,8 @@ function highlight(parent, text) {
   parent.textContent = "";
   return highlightInto(parent, text);
 }
-// Note text with clickable http(s) links and basic Markdown (bold, italic,
-// code); search matches stay highlighted everywhere.
+// Note text with clickable http(s) links, [[wiki links]] to other notes and
+// basic Markdown (bold, italic, code); search matches stay highlighted.
 const FORMAT_TAGS = { bold: "strong", italic: "em", code: "code" };
 function renderBody(parent, text) {
   for (const part of splitLinks(text)) {
@@ -220,12 +221,47 @@ function renderBody(parent, text) {
       highlightInto(a, part.text);
       continue;
     }
-    for (const piece of splitFormat(part.text)) {
-      if (!piece.style) highlightInto(parent, piece.text);
-      else highlightInto(el(FORMAT_TAGS[piece.style], undefined, parent), piece.text);
+    for (const chunk of splitWikiLinks(part.text)) {
+      if (chunk.wiki) {
+        const a = el("a", undefined, parent, "wikilink");
+        a.href = "#";
+        a.title = `Open the note “${chunk.wiki}”`;
+        a.addEventListener("click", (event) => {
+          event.preventDefault();
+          openWikiLink(chunk.wiki);
+        });
+        highlightInto(a, chunk.text);
+        continue;
+      }
+      for (const piece of splitFormat(chunk.text)) {
+        if (!piece.style) highlightInto(parent, piece.text);
+        else highlightInto(el(FORMAT_TAGS[piece.style], undefined, parent), piece.text);
+      }
     }
   }
   return parent;
+}
+// Follow a [[wiki link]]: show the note with that title, or start it.
+async function openWikiLink(title) {
+  const wanted = title.trim().toLowerCase();
+  const target = (await allLocal()).find(
+    (n) => !n.deleted && n.title.trim().toLowerCase() === wanted,
+  );
+  if (target) {
+    $("#query").value = target.title;
+    await render();
+    $("#notes").scrollIntoView({ behavior: "smooth", block: "start" });
+    status(`Showing the note “${target.title}”.`);
+    return;
+  }
+  const titleField = form.elements.namedItem("title");
+  const bodyField2 = form.elements.namedItem("body");
+  if (!editing && !titleField.value.trim() && !bodyField2.value.trim()) {
+    titleField.value = title;
+    titleField.dispatchEvent(new Event("input", { bubbles: true }));
+    bodyField2.focus();
+    status(`There is no note called “${title}” yet — I started it for you.`);
+  } else status(`There is no note called “${title}” yet.`);
 }
 
 export async function render() {
@@ -569,6 +605,14 @@ for (const [keys, what] of [
   ["?", "Show or hide this help"],
 ])
   el("li", `${keys} — ${what}`, helpList);
+el("h3", "Writing in notes", helpPanel);
+const writeList = el("ul", undefined, helpPanel);
+for (const line of [
+  "**bold**, *italic*, `code` — simple formatting",
+  "[[Note title]] — link to another note (click it to open or start it)",
+  "[[Note title|text]] — link with different wording",
+])
+  el("li", line, writeList);
 function toggleHelp() {
   helpPanel.hidden = !helpPanel.hidden;
   if (!helpPanel.hidden) helpPanel.scrollIntoView({ block: "nearest" });
