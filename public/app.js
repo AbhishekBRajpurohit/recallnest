@@ -11,6 +11,7 @@ import {
   charLimit,
   lineKind,
   readingStats,
+  renameTag,
   splitFormat,
   splitLinks,
   splitWikiLinks,
@@ -1307,6 +1308,30 @@ button(
     body.focus();
     body.setSelectionRange(0, 0);
     status(`Replaced ${count} occurrence(s) in the editor.`);
+  },
+  $("#search-actions"),
+);
+button(
+  "Rename tag",
+  async () => {
+    const clean = (value) =>
+      (value || "").trim().toLowerCase().replace(/^#/, "");
+    const from = clean(prompt("Rename which tag? (without the #)"));
+    if (!from) return;
+    const affected = (await allLocal()).filter(
+      (n) => !n.deleted && (n.tags || []).includes(from),
+    );
+    if (!affected.length) return status(`No notes use the tag “${from}”.`);
+    const to = clean(
+      prompt(`Rename “${from}” on ${affected.length} note(s) to:`, from),
+    );
+    if (!to || to === from) return;
+    if (to.length > 40) return status("Tags can be at most 40 characters.");
+    for (const n of affected)
+      await localSave({ ...n, tags: renameTag(n.tags, from, to) }, n.id, n);
+    await refreshTagOptions();
+    await render();
+    status(`Renamed “${from}” to “${to}” on ${affected.length} note(s).`);
   },
   $("#search-actions"),
 );

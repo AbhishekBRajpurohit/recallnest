@@ -238,6 +238,19 @@ export function lineKind(line) {
   if ((m = text.match(/^>\s?(.*)$/))) return { kind: "quote", text: m[1] };
   return { kind: "text", text };
 }
+// Replace one tag with another in a tag list. Tags are trimmed, lowercased and
+// deduplicated, so renaming onto an existing tag merges the two.
+export function renameTag(tags, from, to) {
+  const norm = (t) => String(t).trim().toLowerCase().replace(/^#/, "");
+  const a = norm(from);
+  const b = norm(to);
+  const out = [];
+  for (const tag of tags || []) {
+    const next = norm(tag) === a ? b : norm(tag);
+    if (next && !out.includes(next)) out.push(next);
+  }
+  return out;
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes
