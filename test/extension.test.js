@@ -82,3 +82,11 @@ test("options let you choose a default folder and tags that captures carry", () 
   assert.match(background, /\["appUrl", "folder", "tags"\]/);
   assert.match(background, /\.\.\.result, folder, tags/);
 });
+
+test("right-clicking a link offers to save just that link", () => {
+  const code = read("background.js").toString();
+  assert.match(code, /contexts: \["link"\]/);
+  assert.match(code, /info\.linkUrl/);
+  assert.match(code, /captureLink\(info\)/);
+  assert.match(code, /That link is not a web address/);
+});
