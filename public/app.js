@@ -228,6 +228,9 @@ export async function render() {
     noteCount.setAttribute("role", "status");
   }
 
+  noteCount.textContent =
+    `${notes.length} ${notes.length === 1 ? "note" : "notes"} shown`;
+
   // Tell the person which filters are hiding notes, with a one-click reset.
   let filterHint = $("#filter-hint");
   if (!filterHint) {
@@ -405,6 +408,7 @@ const clearFiltersButton = button(
   },
   $("#search-actions"),
 );
+clearFiltersButton.id = "clear-filters";
 
 const semanticPanel = el("div", undefined, $("#tools"), "panel");
 semanticPanel.hidden = true;
