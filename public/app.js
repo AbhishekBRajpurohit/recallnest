@@ -7,6 +7,7 @@ import {
   localSave,
   localDelete,
   filterLocal,
+  captureMeta,
   charLimit,
   readingStats,
   splitFormat,
@@ -1323,12 +1324,14 @@ async function captureFromHash() {
       !/^https?:\/\//.test(note.url)
     )
       throw Error("Invalid capture");
+    const { folder, tags } = captureMeta(note);
     await localSave(
       {
         ...note,
         title: note.title.slice(0, 200) || "Untitled page",
         body: note.body.slice(0, 12000),
-        folder: "Inbox",
+        folder,
+        tags,
       },
       null,
     );

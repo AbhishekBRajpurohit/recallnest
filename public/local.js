@@ -186,6 +186,25 @@ export function charLimit(length, max) {
   const level = length >= max ? "full" : length >= max * 0.9 ? "warn" : "ok";
   return { left, level };
 }
+// Folder and tags for a captured page, from the extension's options.
+// Falls back to the Inbox folder and no tags, and trims to the note limits.
+export function captureMeta(note) {
+  const folder =
+    String(note?.folder ?? "")
+      .split("/")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join("/")
+      .slice(0, 200) || "Inbox";
+  const tags = [
+    ...new Set(
+      (Array.isArray(note?.tags) ? note.tags : String(note?.tags ?? "").split(","))
+        .map((t) => String(t).trim().toLowerCase().slice(0, 40))
+        .filter(Boolean),
+    ),
+  ].slice(0, 20);
+  return { folder, tags };
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes

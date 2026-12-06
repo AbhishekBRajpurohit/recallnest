@@ -6,17 +6,19 @@ function readOrigin() {
   return u.origin;
 }
 
-chrome.storage.local
-  .get("appUrl")
-  .then(
-    (x) =>
-    (document.querySelector("#url").value =
-      x.appUrl || "http://localhost:3000"),
-  );
+chrome.storage.local.get(["appUrl", "folder", "tags"]).then((x) => {
+  document.querySelector("#url").value = x.appUrl || "http://localhost:3000";
+  document.querySelector("#folder").value = x.folder || "";
+  document.querySelector("#tags").value = x.tags || "";
+});
 
 document.querySelector("#save").onclick = async () => {
   try {
-    await chrome.storage.local.set({ appUrl: readOrigin() });
+    await chrome.storage.local.set({
+      appUrl: readOrigin(),
+      folder: document.querySelector("#folder").value.trim(),
+      tags: document.querySelector("#tags").value.trim(),
+    });
     statusEl.textContent = "Saved";
   } catch (e) {
     statusEl.textContent = e.message;

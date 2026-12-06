@@ -30,16 +30,18 @@ async function capture(tab) {
         ),
       }),
     });
-    const { appUrl = "http://localhost:3000" } =
-      await chrome.storage.local.get("appUrl");
+    const { appUrl = "http://localhost:3000", folder = "", tags = "" } =
+      await chrome.storage.local.get(["appUrl", "folder", "tags"]);
     const target = new URL(appUrl);
     if (!["http:", "https:"].includes(target.protocol))
       throw Error("Set a valid app URL in extension options");
     target.pathname = "/";
-    target.hash = "capture=" + encodeURIComponent(JSON.stringify(result));
+    target.hash =
+      "capture=" +
+      encodeURIComponent(JSON.stringify({ ...result, folder, tags }));
     await chrome.tabs.create({ url: target.href });
     await showBadge("✓", "#1f6f5a", "Sent to Second Brain");
-    setTimeout(() => clearBadge().catch(() => { }), 3000);
+    setTimeout(() => clearBadge().catch(() => {}), 3000);
   } catch (e) {
     await showBadge("!", "#b3261e", e.message + " — check extension options");
   }
