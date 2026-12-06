@@ -52,11 +52,16 @@ const { authenticate } = await import("./src/auth.js");
 (await import("./src/digest.js")).register({ route, json, body, fail });
 const server = http.createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader(
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   );
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  );
   try {
     const url = new URL(req.url, "http://localhost");
     if (!["GET", "HEAD"].includes(req.method)) {
@@ -106,6 +111,7 @@ const server = http.createServer(async (req, res) => {
       ".html": "text/html",
       ".js": "text/javascript",
       ".css": "text/css",
+      ".json": "application/json",
       ".svg": "image/svg+xml",
       ".png": "image/png",
       ".ico": "image/x-icon",
