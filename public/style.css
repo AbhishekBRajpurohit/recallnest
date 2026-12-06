@@ -346,3 +346,52 @@ a.wikilink {
 a.wikilink:hover {
   background: rgba(56, 132, 107, 0.18);
 }
+
+.md-h {
+  display: block;
+  font-weight: 700;
+  margin: 6px 0 2px;
+}
+
+.md-h1 {
+  font-size: 1.25em;
+}
+
+.md-h2 {
+  font-size: 1.12em;
+}
+
+.md-li,
+.md-task {
+  display: block;
+  position: relative;
+  padding-left: 1.4em;
+}
+
+.md-li::before {
+  content: "•";
+  position: absolute;
+  left: 0.3em;
+}
+
+.md-task::before {
+  content: "☐";
+  position: absolute;
+  left: 0;
+}
+
+.md-task.done::before {
+  content: "☑";
+}
+
+.md-task.done {
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+
+.md-quote {
+  display: block;
+  padding-left: 10px;
+  border-left: 3px solid rgba(127, 127, 127, 0.5);
+  opacity: 0.9;
+}

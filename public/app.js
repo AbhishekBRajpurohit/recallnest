@@ -9,6 +9,7 @@ import {
   filterLocal,
   captureMeta,
   charLimit,
+  lineKind,
   readingStats,
   splitFormat,
   splitLinks,
@@ -211,7 +212,7 @@ function highlight(parent, text) {
 // Note text with clickable http(s) links, [[wiki links]] to other notes and
 // basic Markdown (bold, italic, code); search matches stay highlighted.
 const FORMAT_TAGS = { bold: "strong", italic: "em", code: "code" };
-function renderBody(parent, text) {
+function renderInline(parent, text) {
   for (const part of splitLinks(text)) {
     if (part.href) {
       const a = el("a", undefined, parent);
@@ -239,6 +240,32 @@ function renderBody(parent, text) {
       }
     }
   }
+  return parent;
+}
+// Block-level Markdown, one line at a time: headings, bullets, tasks, quotes.
+// Plain lines keep their newline (the note text uses pre-wrap).
+function renderBody(parent, text) {
+  const lines = String(text).split("\n");
+  lines.forEach((line, i) => {
+    const row = lineKind(line);
+    if (row.kind === "text") {
+      renderInline(parent, row.text);
+      if (i < lines.length - 1) parent.append("\n");
+      return;
+    }
+    const block = el(
+      "span",
+      undefined,
+      parent,
+      {
+        heading: `md-h md-h${row.level}`,
+        bullet: "md-li",
+        task: row.done ? "md-task done" : "md-task",
+        quote: "md-quote",
+      }[row.kind],
+    );
+    renderInline(block, row.text);
+  });
   return parent;
 }
 // Follow a [[wiki link]]: show the note with that title, or start it.
@@ -602,6 +629,8 @@ for (const [keys, what] of [
   ["Ctrl+Enter", "Save the note you are typing"],
   ["Esc (in the editor)", "Clear the editor"],
   ["Double-click a note", "Edit it"],
+  ["j / k", "Move to the next or previous note"],
+  ["e", "Edit the highlighted note"],
   ["?", "Show or hide this help"],
 ])
   el("li", `${keys} — ${what}`, helpList);
@@ -611,6 +640,9 @@ for (const line of [
   "**bold**, *italic*, `code` — simple formatting",
   "[[Note title]] — link to another note (click it to open or start it)",
   "[[Note title|text]] — link with different wording",
+  "# Heading, ## Smaller heading — start a line with # and a space",
+  "- item — bullet list; - [ ] task and - [x] done task — checklist",
+  "> quote — start a line with > and a space",
 ])
   el("li", line, writeList);
 function toggleHelp() {

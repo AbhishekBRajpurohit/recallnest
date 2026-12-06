@@ -224,6 +224,20 @@ export function splitWikiLinks(text) {
   if (last < source.length) parts.push({ text: source.slice(last) });
   return parts.length ? parts : [{ text: source }];
 }
+// Classify one line of a note for block-level Markdown: "# heading",
+// "- bullet", "- [ ] task" / "- [x] done task", "> quote", or plain text.
+export function lineKind(line) {
+  const text = String(line ?? "");
+  let m;
+  if ((m = text.match(/^(#{1,3})\s+(\S.*)$/)))
+    return { kind: "heading", level: m[1].length, text: m[2] };
+  if ((m = text.match(/^\s*[-*]\s+\[([ xX])\]\s+(.*)$/)))
+    return { kind: "task", done: m[1] !== " ", text: m[2] };
+  if ((m = text.match(/^\s*[-*]\s+(\S.*)$/)))
+    return { kind: "bullet", text: m[1] };
+  if ((m = text.match(/^>\s?(.*)$/))) return { kind: "quote", text: m[1] };
+  return { kind: "text", text };
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes
