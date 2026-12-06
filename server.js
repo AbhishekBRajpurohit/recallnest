@@ -50,7 +50,25 @@ const { authenticate } = await import("./src/auth.js");
 (await import("./src/ai.js")).register({ route, json, body, fail });
 (await import("./src/semantic.js")).register({ route, json, body, fail });
 (await import("./src/digest.js")).register({ route, json, body, fail });
+// Optional access log (LOG_REQUESTS=true): method, path, status and time.
+// Query strings are dropped and long token-like segments are masked so share
+// links and ids never end up in the log.
+const logRequests = process.env.LOG_REQUESTS === "true";
+function logPath(rawUrl) {
+  return new URL(rawUrl, "http://localhost").pathname.replace(
+    /[A-Za-z0-9_-]{20,}/g,
+    ":id",
+  );
+}
 const server = http.createServer(async (req, res) => {
+  if (logRequests) {
+    const started = performance.now();
+    res.on("finish", () =>
+      console.log(
+        `${new Date().toISOString()} ${req.method} ${logPath(req.url)} ${res.statusCode} ${Math.round(performance.now() - started)}ms`,
+      ),
+    );
+  }
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader(
@@ -98,7 +116,7 @@ const server = http.createServer(async (req, res) => {
     const path = resolve(
       publicRoot,
       "." +
-      decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname),
+        decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname),
     );
     if (!path.startsWith(publicRoot + sep)) fail(403, "Path denied");
     let file;
