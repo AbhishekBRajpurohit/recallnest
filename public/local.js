@@ -251,6 +251,42 @@ export function renameTag(tags, from, to) {
   }
   return out;
 }
+// Backup reminder: when did the person last export, and should we nudge them?
+const BACKUP_KEY = "second-brain-last-backup";
+const SNOOZE_KEY = "second-brain-backup-snooze";
+function readStamp(key) {
+  try {
+    return Number(localStorage.getItem(key)) || 0;
+  } catch {
+    return 0;
+  }
+}
+function writeStamp(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {}
+}
+export const lastBackupAt = () => readStamp(BACKUP_KEY);
+export const backupSnoozedUntil = () => readStamp(SNOOZE_KEY);
+export const markBackedUp = (now = Date.now()) => writeStamp(BACKUP_KEY, now);
+export const snoozeBackup = (days = 7, now = Date.now()) =>
+  writeStamp(SNOOZE_KEY, now + days * 86_400_000);
+
+// Due when there are enough notes to matter and no backup in `days` days
+// (or ever), unless the reminder is snoozed. days is null if never backed up.
+export function backupDue({
+  lastBackup = 0,
+  snoozedUntil = 0,
+  noteCount = 0,
+  now = Date.now(),
+  days = 14,
+  minNotes = 5,
+} = {}) {
+  if (noteCount < minNotes || now < snoozedUntil) return { due: false, days: null };
+  if (!lastBackup) return { due: true, days: null };
+  const ago = Math.floor((now - lastBackup) / 86_400_000);
+  return { due: ago >= days, days: ago };
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes

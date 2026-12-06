@@ -1,5 +1,5 @@
 import { $, api, el, button, status } from "./ui.js";
-import { allLocal, localSave } from "./local.js";
+import { allLocal, localSave, markBackedUp } from "./local.js";
 const area = el("details", undefined, $("#workspace"));
 el("summary", "Profile and backup", area);
 const box = el("div", undefined, area, "panel");
@@ -40,6 +40,8 @@ button(
     a.download = "second-brain-backup.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    markBackedUp();
+    document.dispatchEvent(new Event("backup-done"));
     status(
       "Exported " + notes.length + " notes, including pending local edits.",
     );

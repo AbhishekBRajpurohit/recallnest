@@ -395,3 +395,18 @@ a.wikilink:hover {
   border-left: 3px solid rgba(127, 127, 127, 0.5);
   opacity: 0.9;
 }
+
+.backup-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.backup-reminder[hidden] {
+  display: none;
+}
+
+.backup-reminder button {
+  margin: 0;
+}

@@ -7,11 +7,15 @@ import {
   localSave,
   localDelete,
   filterLocal,
+  backupDue,
+  backupSnoozedUntil,
   captureMeta,
   charLimit,
+  lastBackupAt,
   lineKind,
   readingStats,
   renameTag,
+  snoozeBackup,
   splitFormat,
   splitLinks,
   splitWikiLinks,
@@ -117,12 +121,51 @@ function fillOptions(list, values) {
     }),
   );
 }
+// Gentle nudge to export a backup (see backupDue in local.js).
+const backupBanner = el("div", undefined, $("#tools"), "panel backup-reminder");
+backupBanner.hidden = true;
+function updateBackupReminder(noteCount) {
+  const { due, days } = backupDue({
+    lastBackup: lastBackupAt(),
+    snoozedUntil: backupSnoozedUntil(),
+    noteCount,
+  });
+  backupBanner.hidden = !due;
+  backupBanner.replaceChildren();
+  if (!due) return;
+  el(
+    "span",
+    days === null
+      ? `You have ${noteCount} notes and no backup yet.`
+      : `Your last backup was ${days} days ago.`,
+    backupBanner,
+  );
+  button(
+    "Back up now",
+    () =>
+      [...document.querySelectorAll("button")]
+        .find((b) => b.textContent === "Export local notes")
+        ?.click(),
+    backupBanner,
+  );
+  button(
+    "Remind me in a week",
+    () => {
+      snoozeBackup();
+      updateBackupReminder(noteCount);
+    },
+    backupBanner,
+  );
+}
+document.addEventListener("backup-done", () => refreshTagOptions());
 async function refreshTagOptions() {
   const tags = new Set();
   const folders = new Set();
   const collections = new Set();
+  let noteCount = 0;
   for (const n of await allLocal()) {
     if (n.deleted) continue;
+    noteCount++;
     for (const t of n.tags || []) tags.add(t);
     if (n.collection) collections.add(n.collection);
     // Suggest every parent path too: "College/OS/Unit 2" also offers "College".
@@ -133,6 +176,7 @@ async function refreshTagOptions() {
   fillOptions(tagOptions, tags);
   fillOptions(folderOptions, folders);
   fillOptions(collectionOptions, collections);
+  updateBackupReminder(noteCount);
 }
 async function readMatchingNotes() {
   return filterLocal(
