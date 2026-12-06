@@ -180,6 +180,12 @@ export function splitFormat(text) {
   if (last < source.length) parts.push({ text: source.slice(last) });
   return parts.length ? parts : [{ text: source }];
 }
+// How close a note is to its length limit: "ok", "warn" from 90%, "full" at 100%.
+export function charLimit(length, max) {
+  const left = Math.max(0, max - length);
+  const level = length >= max ? "full" : length >= max * 0.9 ? "warn" : "ok";
+  return { left, level };
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes

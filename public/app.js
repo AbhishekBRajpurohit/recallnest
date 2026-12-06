@@ -7,6 +7,7 @@ import {
   localSave,
   localDelete,
   filterLocal,
+  charLimit,
   readingStats,
   splitFormat,
   splitLinks,
@@ -32,7 +33,16 @@ const bodyField = form.elements.namedItem("body");
 const bodyCount = $("#body-count");
 function updateBodyCount() {
   const max = bodyField.maxLength;
-  bodyCount.textContent = `${bodyField.value.length.toLocaleString()} / ${max.toLocaleString()} characters`;
+  const length = bodyField.value.length;
+  const { left, level } = charLimit(length, max);
+  const note =
+    level === "full"
+      ? " — limit reached"
+      : level === "warn"
+        ? ` — ${left.toLocaleString()} left`
+        : "";
+  bodyCount.textContent = `${length.toLocaleString()} / ${max.toLocaleString()} characters${note}`;
+  bodyCount.classList.toggle("limit-warn", level !== "ok");
 }
 bodyField.addEventListener("input", updateBodyCount);
 updateBodyCount();
@@ -568,6 +578,7 @@ document.addEventListener("keydown", (event) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
   toggleHelp();
 });
+
 document.addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
