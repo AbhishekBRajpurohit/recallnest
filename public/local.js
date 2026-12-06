@@ -287,6 +287,35 @@ export function backupDue({
   const ago = Math.floor((now - lastBackup) / 86_400_000);
   return { due: ago >= days, days: ago };
 }
+// True when the editor holds text that was not saved: anything at all for a
+// new note, or any change from the original when editing an existing one.
+// Whitespace-only differences, tag order and tag/folder formatting do not count.
+export function hasUnsavedChanges(fields, original = null) {
+  const text = (v) => String(v ?? "").trim();
+  const tags = (v) =>
+    (Array.isArray(v) ? v : String(v ?? "").split(","))
+      .map((t) => String(t).trim().toLowerCase())
+      .filter(Boolean)
+      .sort()
+      .join(",");
+  const folder = (v) =>
+    String(v ?? "")
+      .split("/")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join("/");
+  const shape = (f) => ({
+    title: text(f?.title),
+    body: text(f?.body),
+    url: text(f?.url),
+    tags: tags(f?.tags),
+    folder: folder(f?.folder),
+    collection: text(f?.collection),
+  });
+  const now = shape(fields);
+  const before = shape(original);
+  return Object.keys(now).some((key) => now[key] !== before[key]);
+}
 export function filterLocal(notes, q, folder, tag, collection) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return notes

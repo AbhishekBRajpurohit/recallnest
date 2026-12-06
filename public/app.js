@@ -11,6 +11,7 @@ import {
   backupSnoozedUntil,
   captureMeta,
   charLimit,
+  hasUnsavedChanges,
   lastBackupAt,
   lineKind,
   readingStats,
@@ -66,6 +67,14 @@ $("#cancel").onclick = () => {
   reset();
   form.elements.namedItem("title").focus();
 };
+// Closing the tab with text that was never saved asks for confirmation first.
+window.addEventListener("beforeunload", (event) => {
+  const fields = Object.fromEntries(new FormData(form));
+  if (hasUnsavedChanges(fields, editing ? editingNote : null)) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
 const DRAFT_KEY = "second-brain-draft";
 function clearDraft() {
   try {
