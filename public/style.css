@@ -410,3 +410,55 @@ a.wikilink:hover {
 .backup-reminder button {
   margin: 0;
 }
+
+article.pinned {
+  border-color: #38846b;
+  border-left: 4px solid #225f4d;
+}
+
+article.card-focused {
+  outline: 2px solid #38846b;
+  outline-offset: 2px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7efe9;
+  color: #225f4d;
+  margin-bottom: 6px;
+}
+
+.backlinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.panel ul {
+  margin: 6px 0 10px;
+  padding-left: 1.25rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  article.pinned {
+    border-color: #3f8a71;
+    border-left-color: #6fc4a6;
+  }
+
+  article.card-focused {
+    outline-color: #6fc4a6;
+  }
+
+  .badge {
+    background: #24332d;
+    color: #6fc4a6;
+  }
+}
