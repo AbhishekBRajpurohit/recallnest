@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Bidirectional `[[wiki link]]` backlinks on note cards (`Linked from` chips).
+- `p` keyboard shortcut to pin or unpin the currently highlighted note card.
+- Visual styles for pinned note cards, badges, and keyboard-focused note outlines.
+
+### Fixed
+- Removed a stale duplicate `beforeunload` handler in favour of `hasUnsavedChanges`.
+
 ## 1.2.0 - 2026-11-30
 
 ### Added
