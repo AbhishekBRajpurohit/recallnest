@@ -11,6 +11,7 @@ import {
   backupSnoozedUntil,
   captureMeta,
   charLimit,
+  findBacklinks,
   hasUnsavedChanges,
   lastBackupAt,
   lineKind,
@@ -347,7 +348,7 @@ async function openWikiLink(title) {
 }
 
 export async function render() {
-  const notes = await readNotes();
+  const [notes, allNotes] = await Promise.all([readNotes(), allLocal()]);
   await refreshTagOptions();
 
   let noteCount = $("#note-count");
@@ -421,6 +422,27 @@ export async function render() {
         );
         chip.className = "chip secondary";
         chip.title = `Show notes tagged ${tag}`;
+      }
+    }
+    const backlinks = findBacklinks(allNotes, n.title, n.id);
+    if (backlinks.length) {
+      const row = el("div", undefined, card, "backlinks");
+      el("small", "Linked from:", row);
+      for (const source of backlinks) {
+        const chip = button(
+          source.title,
+          async () => {
+            $("#query").value = source.title;
+            for (const id of ["folder-filter", "tag-filter", "collection-filter"])
+              $("#" + id).value = "";
+            $("#date-filter").value = "0";
+            await render();
+            $("#notes").scrollIntoView({ behavior: "smooth", block: "start" });
+          },
+          row,
+        );
+        chip.className = "chip secondary";
+        chip.title = `Open note linking here: ${source.title}`;
       }
     }
     el(
