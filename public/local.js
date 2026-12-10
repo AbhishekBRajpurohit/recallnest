@@ -224,6 +224,27 @@ export function splitWikiLinks(text) {
   if (last < source.length) parts.push({ text: source.slice(last) });
   return parts.length ? parts : [{ text: source }];
 }
+// Notes that link to `targetTitle` via [[wiki links]], excluding deleted notes
+// and `excludeId` (typically the target note itself), sorted by title.
+export function findBacklinks(notes, targetTitle, excludeId = null) {
+  const wanted = String(targetTitle ?? "").trim().toLowerCase();
+  if (!wanted) return [];
+  const matches = [];
+  for (const n of notes || []) {
+    if (!n || n.deleted || (excludeId !== null && n.id === excludeId)) continue;
+    const linksHere = splitLinks(n.body).some(
+      (part) =>
+        !part.href &&
+        splitWikiLinks(part.text).some(
+          (chunk) => chunk.wiki && chunk.wiki.trim().toLowerCase() === wanted,
+        ),
+    );
+    if (linksHere) matches.push(n);
+  }
+  return matches.sort((a, b) =>
+    String(a.title ?? "").localeCompare(String(b.title ?? "")),
+  );
+}
 // Classify one line of a note for block-level Markdown: "# heading",
 // "- bullet", "- [ ] task" / "- [x] done task", "> quote", or plain text.
 export function lineKind(line) {
