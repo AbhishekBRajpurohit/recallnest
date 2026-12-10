@@ -23,7 +23,8 @@ import {
   timeAgo,
 } from "./local.js";
 let editing = null,
-  editingNote = null;
+  editingNote = null,
+  focusedCard = -1;
 $("#workspace").innerHTML =
   `<form id="editor"><h2 id="editor-title">Capture a thought</h2><label>Title<input name="title" required maxlength="200"></label><label>Note<textarea name="body" maxlength="50000"></textarea><small id="body-count" class="meta"></small></label><label>Source URL<input name="url" type="url"></label><div id="extra-fields"></div><button>Save note</button><button type="button" id="cancel" class="secondary">New note</button></form>`;
 $("#extra-fields").innerHTML =
@@ -385,6 +386,7 @@ export async function render() {
   }
 
   const pinned = loadPinnedIds();
+  focusedCard = -1;
   $("#notes").replaceChildren();
   for (const n of notes) {
     const isPinned = pinned.has(n.id);
@@ -685,6 +687,7 @@ for (const [keys, what] of [
   ["Double-click a note", "Edit it"],
   ["j / k", "Move to the next or previous note"],
   ["e", "Edit the highlighted note"],
+  ["p", "Pin or unpin the highlighted note"],
   ["?", "Show or hide this help"],
 ])
   el("li", `${keys} — ${what}`, helpList);
@@ -756,12 +759,6 @@ setInterval(showNetwork, 30000);
 window.addEventListener("offline", showNetwork);
 window.addEventListener("online", showNetwork);
 showNetwork();
-let formDirty = false;
-form.addEventListener("input", () => (formDirty = true));
-form.addEventListener("reset", () => (formDirty = false));
-window.addEventListener("beforeunload", (event) => {
-  if (formDirty) event.preventDefault();
-});
 button(
   "Sync now",
   async () => {
@@ -1388,13 +1385,11 @@ button(
   },
   $("#search-actions"),
 );
-let focusedCard = -1;
 function focusCard(step) {
   const cards = [...$("#notes").querySelectorAll("article")];
   if (!cards.length) return;
   focusedCard = Math.min(cards.length - 1, Math.max(0, focusedCard + step));
-  for (const card of cards) card.style.outline = "";
-  cards[focusedCard].style.outline = "2px solid #38846b";
+  cards.forEach((card, i) => card.classList.toggle("card-focused", i === focusedCard));
   cards[focusedCard].scrollIntoView({ block: "center", behavior: "smooth" });
 }
 document.addEventListener("keydown", (event) => {
@@ -1402,11 +1397,11 @@ document.addEventListener("keydown", (event) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
   if (event.key === "j") focusCard(1);
   else if (event.key === "k") focusCard(-1);
-  else if (event.key === "e") {
+  else if (event.key === "e" || event.key === "p") {
     const card = $("#notes").querySelectorAll("article")[focusedCard];
-    const edit =
-      card && [...card.querySelectorAll("button")].find((b) => b.textContent === "Edit");
-    if (edit) edit.click();
+    const match = event.key === "e" ? (b) => b.textContent === "Edit" : (b) => b.textContent === "Pin" || b.textContent === "Unpin";
+    const action = card && [...card.querySelectorAll("button")].find(match);
+    if (action) action.click();
   }
 });
 const IDLE_MS = 5 * 60 * 1000;
